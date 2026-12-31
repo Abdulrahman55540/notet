@@ -406,4 +406,283 @@ const baseRoom=renderRoom;renderRoom=function(){baseRoom();renderStudy();};
 setInterval(()=>{const c=document.getElementById('study-clock');if(c)c.textContent=document.getElementById('forest-clock').textContent;},500);
 document.querySelectorAll('[onclick*="s-room"],[onclick*="\'room\'"]').forEach(b=>b.addEventListener('click',()=>renderStudy()));
 </script>
+<style>
+#room-scene{height:auto!important;aspect-ratio:400/320;background:linear-gradient(#232946,#121629)!important}
+#room-scene>:not(#iso):not(#study-clock){display:none!important}#room-scene:after{display:none}
+#iso{display:block;width:100%;height:100%}.room-edit-actions{display:none!important}
+</style>
+<script>
+const P3=(x,y,z=0)=>(200+(x-y)*18).toFixed(1)+','+(130+(x+y)*9-z*20).toFixed(1);
+const face=(p,c,sh=0)=>{const d=p.map(q=>P3(...q)).join(' ');return `<polygon points="${d}" fill="${c}"/>`+(sh?`<polygon points="${d}" fill="#000" opacity="${sh}"/>`:'')};
+const box=(x,y,z,w,d,h,c)=>face([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],c,.18)+face([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],c,.36)+face([[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],c);
+const wallL=(y,z,w,h,c)=>face([[0,y,z],[0,y+w,z],[0,y+w,z+h],[0,y,z+h]],c);
+const wallR=(x,z,w,h,c)=>face([[x,0,z],[x+w,0,z],[x+w,0,z+h],[x,0,z+h]],c);
+const ball=(x,y,z,r,c)=>{const [a,b]=P3(x,y,z).split(',');return `<circle cx="${a}" cy="${b}" r="${r}" fill="${c}"/><circle cx="${a}" cy="${b}" r="${r}" fill="url(#sh)"/>`};
+const leg=(x,y,w,d,h,c)=>box(x,y,0,.2,.2,h,c)+box(x+w-.2,y,0,.2,.2,h,c)+box(x,y+d-.2,0,.2,.2,h,c)+box(x+w-.2,y+d-.2,0,.2,.2,h,c);
+const pot=(x,y,c,r)=>box(x,y,0,.7,.7,.7,'#b5653f')+ball(x+.35,y+.35,1.2,r,c)+ball(x+.2,y+.5,1.6,r*.7,c);
+/* [مفتاح الترتيب، الرسم] */
+const isoItems={
+rug:[-9,()=>box(3,3,0,5,5,.06,'#9c3d3d')+box(3.6,3.6,.06,3.8,3.8,.02,'#e3c08a')],
+painting:[-8,()=>wallL(2.3,2.8,2,1.6,'#b8893b')+wallL(2.45,2.95,1.7,1.3,'#bfe3f0')+wallL(2.6,2.95,1,.7,'#4c7a5a')],
+curtains:[-6,()=>wallL(5.6,1.3,.6,3.3,'#a8434f')+wallL(8,1.3,.6,3.3,'#a8434f')+wallL(5.5,4.55,3.2,.2,'#6b4226')],
+clock:[-8,()=>{const c=[7,0,4.2];return ball(...c,13,'#6b4226')+ball(...c,10,'#f7f1e1')+ball(...c,2,'#222')}],
+ac:[-8,()=>box(2.4,0,4.4,2,.4,.7,'#eef2f5')],
+wardrobe:[1,()=>box(.1,0,0,1.8,1,3.8,'#8b5a33')+box(.9,1,1.6,.06,.04,.6,'#e8c46a')],
+bookshelf:[3,()=>box(2.1,0,0,1.5,.7,3.2,'#6b4226')+[.3,1.3,2.3].map(z=>['#c0392b','#2e86ab','#e8c46a','#4c956c','#8e5ea2'].map((c,i)=>box(2.2+i*.26,.7,z,.2,.05,.65,c)).join('')).join('')],
+piano:[5,()=>box(3.8,0,0,2,.8,2,'#1b1b1f')+box(3.8,.8,1,2,.5,.15,'#fafafa')],
+tv:[7,()=>box(6,0,0,2,.8,.8,'#6b4226')+box(6.1,.3,.9,1.8,.15,1.4,'#111')+box(6.2,.45,1,1.6,.02,1.2,'#35607a')],
+dresser:[9,()=>box(8.3,0,0,1.5,.9,1.3,'#a9713f')+box(8.7,.1,1.3,.7,.1,1.3,'#cfe8f2')],
+trophy:[9.5,()=>box(9.3,.4,1.3,.3,.3,.15,'#6b4226')+box(9.38,.48,1.45,.14,.14,.3,'#c9962c')+ball(9.45,.55,2,6,'#e5b23c')],
+bed:[4,()=>box(0,2,0,.3,2,1.8,'#6b4226')+box(.3,2,0,2.8,2,.6,'#8b5a33')+box(.3,2.05,.6,2.75,1.9,.35,'#f4f1ea')+box(.4,2.3,.95,.6,1.4,.25,'#fff')+box(1.3,2.05,.95,1.8,1.9,.1,'#4f6d9a')],
+bedside:[5,()=>box(.1,4.2,0,.9,.9,.9,'#8b5a33')],
+sofa:[7,()=>box(0,5.4,0,.4,2.6,1.6,'#657a57')+box(.4,5.4,0,1,2.6,.7,'#7a8f6a')+box(.4,5.4,.7,1,.35,.4,'#657a57')+box(.4,7.65,.7,1,.35,.4,'#657a57')],
+aquarium:[9,()=>box(.1,8.3,0,.9,1.5,.9,'#4a3222')+box(.1,8.3,.9,.9,1.5,.9,'#62bfe0')+ball(1,9,1.35,3,'#f0862f')],
+lamp:[5.5,()=>box(3.3,2.3,0,.5,.5,.1,'#333')+box(3.5,2.5,0,.1,.1,2.6,'#555')+box(3.2,2.2,2.6,.7,.7,.6,'#f7dfa0')],
+table:[9.2,()=>leg(2.3,6.4,1.4,1.4,.6,'#6b4226')+box(2.2,6.3,.6,1.6,1.6,.15,'#a9713f')],
+flower:[9.3,()=>box(2.8,6.9,.75,.35,.35,.5,'#4f7f9e')+ball(3,7.1,1.6,7,'#d6456b')],
+coffee:[11,()=>box(8.9,2,0,1,1,1.1,'#8b5a33')+box(9,2.1,1.1,.6,.6,.7,'#333')],
+speaker:[12.5,()=>box(9.2,3.4,0,.7,.7,1.7,'#2b2b30')+ball(9.9,3.75,1.1,4,'#777')],
+fan:[13.8,()=>box(9.3,4.5,0,.5,.5,.1,'#444')+box(9.5,4.7,0,.1,.1,1.8,'#555')+ball(9.55,4.75,2.1,11,'#9cc3da')],
+gaming:[14.5,()=>box(8.8,5.5,0,1,1.3,.8,'#222')+box(9.5,5.6,.8,.15,1.1,.9,'#7b4fc9')],
+guitar:[16.5,()=>ball(9.4,7.3,.6,10,'#c98a3d')+ball(9.4,7.3,1.1,7,'#c98a3d')+box(9.35,7.25,1.3,.12,.12,1.3,'#5a3a22')],
+plant:[18,()=>pot(9,8.7,'#3f7d4a',11)],
+plant2:[17,()=>box(7.8,9,0,.7,.7,.6,'#b5653f')+box(8,9.2,.6,.3,.3,1.3,'#3f8a55')+box(8,9.5,1,.3,.3,.5,'#3f8a55')],
+bonsai:[16,()=>pot(6.5,9,'#4c915a',8)],
+pouf:[14,()=>box(5,8.6,0,.9,.9,.6,'#b07a4f')],
+beanbag:[12,()=>ball(3.4,8.8,.5,17,'#d9772f')+ball(3.1,8.5,.9,11,'#d9772f')],
+books:[11,()=>['#2e86ab','#c0392b','#e8c46a'].map((c,i)=>box(1.8,8.9,i*.18,.8,.6,.18,c)).join('')],
+monitor:[10.2,()=>box(5.6,4.2,1.5,.15,1,.9,'#111')+box(5.55,4.3,1.6,.05,.8,.7,'#4d8fb5')],
+computer:[10.3,()=>box(5.15,5.4,1.5,.6,.8,.08,'#aab2bb')+box(5.7,5.4,1.58,.08,.8,.55,'#333')]
+};
+function isoMe(){const a=av(),own=db.room.owned,h=a.style==='hijab'?a.scarf:a.hair,seat=own.includes('chair')?'#55647c':'#777';
+let s=leg(3.8,4.6,1,1,.8,'#222')+box(3.8,4.6,.8,1,1,.15,seat)+box(3.6,4.6,.8,.25,1,1.7,seat)+box(3.95,4.75,.95,.55,.75,1.2,a.shirt);
+if(a.style==='long'||a.style==='hijab')s+=ball(4.05,5.1,2.5,14,h);
+s+=ball(4.25,5.15,2.75,12,a.skin);
+if(a.style!=='bald')s+=ball(4.05,4.95,a.style==='curly'?3.1:3.05,a.style==='curly'?12:10,h);
+return s+ball(4.55,5.15,2.75,1.6,'#222')+ball(4.3,5.45,2.75,1.6,'#222')+box(4.4,4.75,1.45,.9,.2,.2,a.shirt)+box(4.4,5.3,1.45,.9,.2,.2,a.shirt);}
+function isoDesk(){const c=db.room.owned.includes('desk')?'#a9713f':'#c9b9a2';return leg(5,4,1.3,2.5,1.35,'#6b4226')+box(4.9,3.9,1.35,1.5,2.7,.15,c)+box(5.1,4.8,1.5,.5,.7,.03,'#fffdf2');}
+function renderIso(){const sc=document.getElementById('room-scene');if(!sc||!currentUser)return;let svg=document.getElementById('iso');if(!svg){sc.insertAdjacentHTML('afterbegin','<svg id="iso" viewBox="0 0 400 320"></svg>');svg=document.getElementById('iso');}
+const r=db.room,w=r.wall||'#e8d8c5',f=r.floor||'#b98255',hid=r.hidden||[];
+let s=wallL(0,0,10,5.4,w)+face([[0,0,0],[0,10,0],[0,10,5.4],[0,0,5.4]],'#000',.12)+wallR(0,0,10,5.4,w)+box(0,0,-.5,10,10,.5,f);
+for(let i=1;i<10;i++)s+=`<polyline points="${P3(0,i)} ${P3(10,i)}" stroke="#0003" fill="none"/>`;
+s+=wallL(6.2,1.6,1.8,2.7,'#fff')+wallL(6.35,1.75,1.5,2.4,'#8ecbea')+wallL(7.05,1.75,.1,2.4,'#fff');
+const list=r.owned.filter(id=>isoItems[id]&&!hid.includes(id)).map(id=>isoItems[id]);
+list.push([9.6,isoMe],[10,isoDesk]);
+svg.innerHTML=s+list.sort((a,b)=>a[0]-b[0]).map(i=>i[1]()).join('');}
+roomDrop=function(){};
+roomChoose=function(id){const h=db.room.hidden||[];db.room.hidden=h.includes(id)?h.filter(x=>x!==id):[...h,id];save();renderRoom();};
+const flatRoom=renderRoom;renderRoom=function(){roomSelectedItem=null;roomSelectedUid=null;flatRoom();renderIso();
+const h=db.room.hidden||[];document.querySelectorAll('#room-inventory button').forEach(b=>{const id=(b.getAttribute('onclick').match(/'(\w+)'/)||[])[1];b.querySelector('small').textContent=h.includes(id)?'مخفية — اضغط لإظهارها':'في مكانها — اضغط لإخفائها';});
+document.getElementById('room-selected-label').textContent='أي قطعة تشتريها بتتحط في مكانها لوحدها.';
+const n=document.querySelector('#s-room .backup-note');if(n)n.textContent='اشترِ الأثاث بعملات المذاكرة، ومن المخزون تقدر تخفي أو تظهر أي قطعة.';};
+const flatStudy=renderStudy;renderStudy=function(){flatStudy();renderIso();};
+</script>
+<!-- ===== فصل المذاكرة الجماعي ===== -->
+<style>
+#cls{background:#17141f;color:#eee;border-radius:18px;padding:12px;margin-bottom:16px}
+#cls .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#cls button{background:#262133;color:#fff;border:1px solid #423a55;border-radius:12px;padding:9px 13px;font-weight:700}
+#cls button.pink{background:#e8468f;border-color:#e8468f}
+#cls input,#cls select{background:#221e2d;color:#fff;border:1px solid #423a55;border-radius:12px;padding:9px;min-width:0;flex:1}
+#cls h3{font-size:1.2rem}#cls small{color:#b9b2cc}
+#cls-view{overflow:auto;border-radius:14px;background:radial-gradient(#2a2438,#121019);margin-top:8px;direction:ltr;max-height:70vh}
+#cls-view svg{display:block;margin:auto}
+#cls-view:fullscreen{max-height:none;display:flex}
+#cls-sit{width:100%;font-size:1.15rem;padding:13px!important}
+#cls-log{max-height:180px;overflow:auto;background:#221e2d;border-radius:12px;padding:8px;font-size:.85rem;margin-top:8px}
+#cls .av-box{background:var(--card);color:var(--txt);margin-top:8px}#cls .av-box button{background:var(--bg);color:var(--txt)}
+#cls .av-box .chip.on{background:#4f46e5;color:#fff}
+#cls-editor{background:#221e2d;border-radius:12px;padding:10px;margin-top:8px}#cls-editor button.on{background:#e8468f;border-color:#e8468f}
+#cls-editor label{display:flex;gap:6px;align-items:center;font-size:.85rem}#cls-editor input[type=color]{width:44px;height:34px;padding:2px;flex:none}
+#old-room>summary{font-weight:800;padding:12px;cursor:pointer}
+</style>
+<script>
+(function(){
+const sec=document.getElementById('s-room');
+const old=document.createElement('details');old.id='old-room';old.innerHTML='<summary>🏠 غرفتي الشخصية ومتجر الأثاث</summary>';
+while(sec.firstChild)old.appendChild(sec.firstChild);
+const root=document.createElement('div');root.id='cls';sec.append(root,old);
+root.innerHTML=`
+<div class="row" style="justify-content:space-between;margin:0"><div><h3 id="cls-title">فصل المذاكرة</h3><small id="cls-count">ادخل غرفة أو اعمل واحدة</small></div><button id="cls-leave" hidden>⇄ تغيير الغرفة</button></div>
+<div id="cls-lobby">
+ <div class="row"><input id="cls-nick" maxlength="16" placeholder="اسمك اللي هيظهر لصحابك"></div>
+ <div class="row"><input id="cls-name" maxlength="30" placeholder="اسم الغرفة الجديدة"><button class="pink" id="cls-create">＋ اعمل غرفة</button></div>
+ <div class="row"><input id="cls-join-code" maxlength="6" placeholder="كود غرفة صاحبك" style="direction:ltr;text-transform:uppercase"><button id="cls-join">دخول</button></div>
+</div>
+<div id="cls-view"></div>
+<div id="cls-inside" hidden>
+ <div class="row"><button id="cls-invite" style="flex:1 0 100%">👤＋ رمز الغرفة <b id="cls-code"></b></button><button id="cls-edit">✏️ تعديل</button><button id="cls-shirt" aria-label="شخصيتي">👕</button><button id="cls-zin" aria-label="تكبير">＋</button><button id="cls-zout" aria-label="تصغير">－</button><button id="cls-full" aria-label="ملء الشاشة">⛶</button></div>
+ <div class="row"><select id="cls-subject"></select><input id="cls-mins" type="number" min="1" max="180" value="25" aria-label="الدقايق"></div>
+ <div class="row"><button class="pink" id="cls-sit">🪑 اجلس</button></div>
+ <div id="cls-editor" hidden></div>
+ <div id="cls-avatar"></div>
+ <div id="cls-log"><small>💬 الشات بيظهر هنا. الرسايل مش بتتحفظ.</small></div>
+ <div class="row"><input id="cls-msg" maxlength="200" placeholder="اكتب رسالة..."><button id="cls-send">إرسال</button></div>
+</div>`;
+const $=id=>document.getElementById('cls-'+id);
+const kinds={plant:'🪴 زرع',shelf:'📚 مكتبة',table:'☕ ترابيزة',cushion:'🟠 مخدة',sofa:'🛋️ كنبة',lamp:'💡 أباجورة',aqua:'🐠 حوض سمك',cat:'🐈 قطة'};
+const toggles={windows:'الشبابيك',lights:'الإضاءة',posters:'اللوحة',clock:'الساعة',door:'الباب',rug:'السجادة'};
+const themes=[['#d9c7ad','#7a4a22','#c4a982'],['#c9d6e8','#4c5670','#8fa3c7'],['#cfe0c8','#6e5a3a','#93ab86'],['#efd3dd','#8a5566','#c78ea0']];
+const baseDesign=()=>({name:'',motto:'استعن بالله ولا تعجز ❤️',wall:themes[0][0],floor:themes[0][1],rug:themes[0][2],off:[],
+items:[['shelf',.5,.5],['table',2.3,.6],['plant',11.3,.6],['plant',.6,11.3],['plant',11.4,11.4],['cushion',11.3,8.6],['cushion',11.3,9.8]].map(([t,x,y])=>({t,x,y}))});
+function cleanDesign(d){const b=baseDesign();if(!d||typeof d!=='object')return b;return {name:String(d.name||'').slice(0,30),motto:String(d.motto??b.motto).slice(0,32),
+wall:col(d.wall,b.wall),floor:col(d.floor,b.floor),rug:col(d.rug,b.rug),off:Array.isArray(d.off)?d.off.filter(k=>Object.hasOwn(toggles,k)):[],
+items:Array.isArray(d.items)?d.items.slice(0,25).filter(i=>i&&Object.hasOwn(kinds,i.t)).map(i=>({t:i.t,x:Math.max(.5,Math.min(11.5,Number(i.x)||.5)),y:Math.max(.5,Math.min(11.5,Number(i.y)||.5))})):b.items};}
+const rooms=()=>db.rooms||(db.rooms={});
+const mine=()=>!!(rooms()[code]&&rooms()[code].own);
+let editing=false,selected=-1,adding='';
+let chan=null,code='',joined=false,seated=false,zoom=1,others=[],sentKey='',joinedAt=0,userId=null;
+
+/* ---------- بيانات الأعضاء (أي حاجة جاية من الشبكة بنفلترها) ---------- */
+const col=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
+const pick=(v,l)=>l.includes(v)?v:l[0];
+function cleanAv(a){a=a||{};return {skin:col(a.skin,avDef.skin),hair:col(a.hair,avDef.hair),shirt:col(a.shirt,avDef.shirt),eyes:col(a.eyes,avDef.eyes),scarf:col(a.scarf,avDef.scarf),
+style:pick(a.style,['short','long','curly','spiky','hijab','bald']),mouth:pick(a.mouth,['smile','calm','happy']),beard:pick(a.beard,['none','light','full']),wear:pick(a.wear,['hoodie','shirt','tshirt']),extra:pick(a.extra,['none','cap','phones']),glasses:a.glasses===true};}
+const num=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));
+function todayMins(){return (db.forest||[]).filter(t=>new Date(t.date).toDateString()===new Date().toDateString()).reduce((a,t)=>a+(Number(t.minutes)||0),0);}
+function myState(){let end=0;if(forestStarted){try{end=JSON.parse(localStorage.getItem(forestKey())).end}catch(e){}}
+return {name:db.nick||'طالب',av:av(),seated:seated||forestStarted,seat:db.seat||0,end,today:todayMins(),at:joinedAt,design:mine()?rooms()[code].design:null};}
+/* تصميم صاحب الغرفة هو اللي بيظهر للكل، وبنحتفظ بنسخة منه لو هو مش موجود */
+function design(){if(mine())return cleanDesign(rooms()[code].design);const o=others.find(p=>p.design);return cleanDesign(o?o.design:rooms()[code]&&rooms()[code].design);}
+function people(){const list=others.length?others:(joined?[Object.assign({id:userId},myState())]:[]);
+const taken=new Set();return list.slice().sort((a,b)=>a.at-b.at||String(a.id).localeCompare(String(b.id))).map(p=>{let s=null;if(p.seated){s=Math.floor(num(p.seat,11));for(let i=0;i<12&&taken.has(s);i++)s=(s+1)%12;if(taken.has(s))s=null;else taken.add(s);}return Object.assign({},p,{s});});}
+
+/* ---------- رسم الفصل ---------- */
+const P=(x,y,z=0)=>[240+(x-y)*19,110+(x+y)*9.5-z*19];
+const pts=a=>a.map(q=>P(...q).map(n=>n.toFixed(1)).join(',')).join(' ');
+const poly=(a,c,extra='')=>`<polygon points="${pts(a)}" fill="${c}" ${extra}/>`;
+const shade=(a,c,o)=>poly(a,c)+poly(a,'#000',`opacity="${o}"`);
+const cube=(x,y,z,w,d,h,c)=>shade([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],c,.2)+shade([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],c,.38)+poly([[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],c);
+const L=(y,z,w,h,c)=>poly([[0,y,z],[0,y+w,z],[0,y+w,z+h],[0,y,z+h]],c);
+const R=(x,z,w,h,c)=>poly([[x,0,z],[x+w,0,z],[x+w,0,z+h],[x,0,z+h]],c);
+const dot=(p,r,c,e='')=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}" ${e}/>`;
+const txt=(x,y,t,size,c,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${c}" text-anchor="middle" font-weight="700" direction="rtl" ${extra}>${t}</text>`;
+const onR=(x,z)=>{const [a,b]=P(x,0,z);return `transform="matrix(1 .5 0 1 ${a} ${b})"`};
+const plant=(x,y)=>cube(x,y,0,.6,.6,.7,'#c9b295')+[[0,1.2,9],[.4,1.5,7],[-.3,1.5,6]].map(([d,z,r])=>dot(P(x+.3+d*.4,y+.3-d*.4,z),r,'#3f7d4a')).join('');
+function windowL(y){return L(y,1.5,2.4,2.4,'#5a3520')+L(y+.15,1.65,2.1,2.1,'#9fc4f0')+L(y+.15,1.65,2.1,.7,'#6f9a62')+L(y+1.15,1.65,.1,2.1,'#5a3520')+L(y-.1,1.4,.45,2.7,'#b4536a')+L(y+2.05,1.4,.45,2.7,'#b4536a');}
+function lights(){let s='';for(const side of [0,1])for(let i=0;i<=24;i++){const t=i/2,z=4.75-Math.abs(Math.sin(i*.8))*.25,p=side?P(t,0,z):P(0,t,z);s+=dot(p,4,'#ffd978','opacity=".22"')+dot(p,1.4,'#ffe9a8');}return s;}
+function draw(){
+ const view=$('view');const D=design(),on=k=>!D.off.includes(k),wall=D.wall,floor=D.floor;
+ const ppl=people(),total=ppl.reduce((a,p)=>a+num(p.today,1440),0),now=Date.now();
+ let s=L(0,0,12,5,wall)+poly([[0,0,0],[0,12,0],[0,12,5],[0,0,5]],'#000','opacity=".14"')+R(0,0,12,5,wall);
+ s+=poly([[0,0,5],[0,12,5],[-.3,12,5],[-.3,-.3,5]],'#4a2c14')+poly([[0,0,5],[12,0,5],[12,-.3,5],[-.3,-.3,5]],'#5c381b');
+ s+=cube(0,0,-.5,12,12,.5,floor);for(let i=1;i<12;i++)s+=`<polyline points="${pts([[0,i,0],[12,i,0]])}" stroke="#0004" fill="none"/>`;
+ if(on('windows'))s+=windowL(1.6)+windowL(5.4)+R(9.3,1.5,2.1,2.4,'#5a3520')+R(9.45,1.65,1.8,2.1,'#cfd8f5')+R(9.45,1.65,1.8,.6,'#6f9a62')+R(9.1,1.4,.4,2.7,'#b4536a')+R(11.2,1.4,.4,2.7,'#b4536a');
+ if(on('door'))s+=L(9.4,0,1.5,3.2,'#4a2c14')+L(9.55,0,1.2,3.05,'#8a5a30')+L(9.8,1.9,.7,.8,'#bfe0f5')+dot(P(0,9.7,1.4),2.5,'#f0c96a');
+ s+=R(3.6,1.2,5,2.9,'#6b4a2c')+R(3.75,1.35,4.7,2.6,'#f4ead6');
+ s+=txt(0,0,esc(D.motto),9,'#3b2a1a',onR(6.1,3.3))+txt(0,0,`${Math.floor(total/60)} س ${total%60} د`,15,'#2b1d10',onR(6.1,2.5))+txt(0,0,'مذاكرة الغرفة النهارده',7,'#8a4b3a',onR(6.1,1.75));
+ if(on('posters'))s+=R(1,2.2,1.5,2,'#232a5c')+txt(0,0,'🌙',13,'#ffd978',onR(1.75,3.4))+txt(0,0,'اتعب دلوقتي',5.5,'#fff',onR(1.75,2.7));
+ if(on('clock')){const c=P(2.95,0,3.6),d=new Date(),hand=(a,l,w)=>`<line x1="${c[0]}" y1="${c[1]}" x2="${c[0]+Math.sin(a)*l}" y2="${c[1]-Math.cos(a)*l}" stroke="#222" stroke-width="${w}"/>`;
+  s+=dot(c,10,'#8a5a30')+dot(c,8,'#fbf6e8')+hand((d.getHours()%12+d.getMinutes()/60)*Math.PI/6,4.5,1.8)+hand(d.getMinutes()*Math.PI/30,6.5,1);}
+ if(on('lights'))s+=lights();
+ if(on('rug'))s+=poly([[1.4,1.7,.02],[10.6,1.7,.02],[10.6,11.2,.02],[1.4,11.2,.02]],D.rug)+poly([[1.7,2,.03],[10.3,2,.03],[10.3,10.9,.03],[1.7,10.9,.03]],'#fff','opacity=".18"');
+ const things=[];let labels='';
+ D.items.forEach((it,n)=>things.push({z:it.x+it.y,f:()=>`<g data-item="${n}">`+(editing&&n===selected?`<ellipse cx="${P(it.x,it.y)[0]}" cy="${P(it.x,it.y)[1]}" rx="24" ry="13" fill="none" stroke="#e8468f" stroke-width="2.5" stroke-dasharray="4 3"/>`:'')+furniture(it.t,it.x,it.y)+'</g>'}));
+ for(let i=0;i<12;i++){const x=2.4+(i%3)*2.8,y=2.8+Math.floor(i/3)*2.2,p=ppl.find(z=>z.s===i);
+  things.push({z:x+y+1.2,f:()=>{let g=`<g data-seat="${i}">`+cube(x+.45,y-.75,0,.6,.5,.55,'#555a70')+cube(x+.45,y-.8,.55,.6,.12,.8,'#555a70');
+   if(p){const [a,b]=P(x+.75,y-.25,.5);g+=avSVG(cleanAv(p.av),true).replace('width="100%"',`x="${a-20}" y="${b-40}" width="40" height="45"`);
+    const left=Math.max(0,Math.ceil((num(p.end,now+108e5)-now)/1000)),t=left?` ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'';
+    labels+=`<rect x="${a-30}" y="${b-54}" width="60" height="13" rx="6" fill="#000a"/>`+dot([a-25,b-47.5],2.5,left?'#3ddc84':'#999')+txt(a+3,b-44,esc(String(p.name).slice(0,10))+t,7.5,'#fff');}
+   for(const [u,v] of [[0,0],[1.45,0],[0,.75],[1.45,.75]])g+=cube(x+u,y+v,0,.08,.08,.9,'#3a2618');
+   return g+cube(x,y,.9,1.55,.85,.13,'#d9a864')+cube(x+1.15,y+.1,1.03,.1,.5,.45,'#2f5f80')+cube(x+.35,y+.3,1.03,.5,.35,.05,p?'#fffdf2':['#8e5ea2','#3f7d4a','#c0392b'][i%3])+'</g>';}});}
+ s+=things.sort((a,b)=>a.z-b.z).map(t=>t.f()).join('')+labels;
+ const w=Math.max(view.clientWidth||340,300)*zoom,sl=view.scrollLeft,st=view.scrollTop;
+ view.innerHTML=`<svg viewBox="0 0 480 360" width="${w}" height="${w*.75}">${s}</svg>`;view.scrollLeft=sl;view.scrollTop=st;
+ $('title').textContent=joined?(D.name||'فصل المذاكرة'):'فصل المذاكرة';
+ $('count').textContent=joined?`الحاضرون: ${ppl.length} · بيذاكر: ${ppl.filter(p=>num(p.end,now+108e5)>now).length}`:'ادخل غرفة أو اعمل واحدة';
+ $('sit').textContent=forestStarted?'⏹ إلغاء الجلسة ('+document.getElementById('forest-clock').textContent+')':seated?'▶ ابدأ المذاكرة':'🪑 اجلس';
+}
+
+function furniture(t,x,y){const a=x-.4,b=y-.4;
+ if(t==='plant')return cube(x-.3,y-.3,0,.6,.6,.7,'#c9b295')+[[0,1.2,9],[.4,1.5,7],[-.3,1.5,6]].map(([d,z,r])=>dot(P(x+d*.4,y-d*.4,z),r,'#3f7d4a')).join('');
+ if(t==='shelf')return cube(a,b,0,.8,.8,3,'#7a4e2c')+[.4,1.3,2.2].map(z=>['#c0392b','#2e86ab','#e8b23a'].map((k,i)=>cube(a+.1+i*.22,b+.8,z,.15,.05,.6,k)).join('')).join('');
+ if(t==='table')return cube(x-.6,y-.4,0,1.2,.8,.9,'#c98f4e')+dot(P(x,y,1.2),6,'#eee');
+ if(t==='cushion')return dot(P(x,y,.2),9,'#c9672f')+dot(P(x,y,.35),5,'#e08a4a');
+ if(t==='sofa')return cube(x-.5,y-1,0,.3,2,1.2,'#657a57')+cube(x-.2,y-1,0,.8,2,.55,'#7a8f6a')+cube(x-.2,y-1,.55,.8,.25,.35,'#657a57')+cube(x-.2,y+.75,.55,.8,.25,.35,'#657a57');
+ if(t==='lamp')return cube(x-.2,y-.2,0,.4,.4,.1,'#333')+cube(x-.05,y-.05,0,.1,.1,2.2,'#555')+dot(P(x,y,2.4),17,'#ffd978','opacity=".25"')+cube(x-.3,y-.3,2.2,.6,.6,.55,'#f7dfa0');
+ if(t==='aqua')return cube(a,b,0,.8,.8,.8,'#4a3222')+cube(a,b,.8,.8,.8,.9,'#62bfe0')+dot(P(x+.4,y+.4,1.2),3,'#f0862f');
+ return dot(P(x,y,.3),9,'#e59a45')+dot(P(x+.3,y,.8),6,'#e59a45')+txt(P(x+.3,y,.7)[0],P(x+.3,y,.7)[1],'ᵔᴥᵔ',6,'#222');}
+
+/* ---------- وضع التعديل ---------- */
+function change(fn){const r=rooms()[code],d=cleanDesign(r.design);fn(d);r.design=d;save();publish();panel();draw();}
+function panel(){const box=$('editor');box.hidden=!editing;$('edit').classList.toggle('on',editing);if(!editing)return;const d=design();
+ const btn=(k,v,t,cls)=>`<button data-${k}="${v}" class="${cls?'on':''}">${t}</button>`;
+ box.innerHTML=`<b>✏️ تعديل الغرفة</b>
+ <div class="row"><input data-text="name" maxlength="30" placeholder="اسم الغرفة" value="${esc(d.name)}"></div>
+ <div class="row"><input data-text="motto" maxlength="32" placeholder="الجملة اللي على السبورة" value="${esc(d.motto)}"></div>
+ <div class="row">${[['wall','الحيطة'],['floor','الأرض'],['rug','السجادة']].map(([k,t])=>`<label>${t}<input type="color" data-color="${k}" value="${d[k]}"></label>`).join('')}</div>
+ <div class="row"><small>ألوان جاهزة:</small>${themes.map((t,i)=>`<button data-theme-n="${i}" aria-label="ألوان ${i+1}" style="background:linear-gradient(135deg,${t[0]} 50%,${t[1]} 50%);width:40px;height:34px"></button>`).join('')}</div>
+ <div class="row"><small>اظهر أو اخفي:</small>${Object.entries(toggles).map(([k,t])=>btn('toggle',k,t,!d.off.includes(k))).join('')}</div>
+ <div class="row"><small>ضيف: اختار الحاجة وبعدين دوس على مكانها في الأرض</small>${Object.entries(kinds).map(([k,t])=>btn('add',k,t,adding===k)).join('')}</div>
+ <div class="row"><small>${selected>=0?'دوس على مكان تاني عشان تنقلها':'عشان تنقل أو تمسح حاجة، دوس عليها في الغرفة'}</small>${selected>=0?'<button data-del="1">🗑️ امسح المحدد</button>':''}</div>
+ <div class="row"><button data-reset="1">↺ رجّع الأصلي</button><button class="pink" data-done="1">✔ خلصت</button></div>`;}
+$('edit').onclick=()=>{if(!mine()){alert('اللي عمل الغرفة بس هو اللي يقدر يعدلها');return;}editing=!editing;selected=-1;adding='';panel();draw();};
+$('editor').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset;
+ if(k.toggle)change(d=>d.off=d.off.includes(k.toggle)?d.off.filter(x=>x!==k.toggle):[...d.off,k.toggle]);
+ else if(k.themeN)change(d=>[d.wall,d.floor,d.rug]=themes[k.themeN]);
+ else if(k.add){adding=adding===k.add?'':k.add;selected=-1;panel();draw();}
+ else if(k.del){const n=selected;selected=-1;change(d=>d.items.splice(n,1));}
+ else if(k.reset){if(confirm('ترجع لشكل الغرفة الأصلي؟')){selected=-1;change(d=>Object.assign(d,baseDesign(),{name:d.name}));}}
+ else if(k.done){editing=false;panel();draw();}};
+$('editor').onchange=e=>{const k=e.target.dataset,v=e.target.value;if(k.text)change(d=>d[k.text]=v);else if(k.color)change(d=>d[k.color]=v);};
+function tapEdit(e){const g=e.target.closest('[data-item]');
+ if(g&&!adding){selected=Number(g.dataset.item);panel();draw();return;}
+ if(!adding&&selected<0)return;
+ const svg=$('view').querySelector('svg'),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ const u=(q.x-240)/19,v=(q.y-110)/9.5,x=(u+v)/2,y=(v-u)/2;if(x<0||y<0||x>12||y>12)return;
+ if(adding){if(design().items.length>=25){alert('الغرفة اتملت، امسح حاجة الأول');return;}const t=adding;adding='';change(d=>{d.items.push({t,x,y});selected=d.items.length-1;});}
+ else{const n=selected;change(d=>Object.assign(d.items[n],{x,y}));}}
+
+/* ---------- الاتصال ---------- */
+function log(name,text){const l=$('log'),div=document.createElement('div'),b=document.createElement('b');b.textContent=name+': ';div.append(b,document.createTextNode(text));l.append(div);l.scrollTop=l.scrollHeight;}
+function publish(){if(!joined||!chan)return;const st=myState(),k=JSON.stringify(st);if(k!==sentKey){sentKey=k;chan.track(st);}}
+function join(c){
+ if(!currentUser||!supabaseClient)return;leave(false);code=c;joinedAt=Date.now();db.lastRoom=c;save();
+ $('code').textContent=c;$('count').textContent='جارٍ الاتصال...';
+ chan=supabaseClient.channel('study-room:'+c,{config:{presence:{key:userId},broadcast:{self:true}}});
+ chan.on('presence',{event:'sync'},()=>{others=Object.entries(chan.presenceState()).map(([id,a])=>Object.assign({},a[a.length-1],{id}));
+  const host=others.find(p=>p.design);if(host&&!mine()){const d=cleanDesign(host.design);if(JSON.stringify(rooms()[code]&&rooms()[code].design)!==JSON.stringify(d)){rooms()[code]={own:false,design:d};save();}}draw();})
+ .on('broadcast',{event:'chat'},({payload})=>log(String(payload.name).slice(0,16),String(payload.text).slice(0,200)))
+ .subscribe(status=>{if(status==='SUBSCRIBED'){joined=true;sentKey='';publish();ui();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){$('count').textContent='⚠️ مشكلة في الاتصال، بنحاول تاني...';}});
+ ui();
+}
+function leave(forget){editing=false;selected=-1;adding='';panel();if(chan)supabaseClient.removeChannel(chan);chan=null;joined=false;seated=false;others=[];sentKey='';if(forget){db.lastRoom='';save();}$('log').innerHTML='<small>💬 الشات بيظهر هنا. الرسايل مش بتتحفظ.</small>';ui();}
+function ui(){$('lobby').hidden=!!chan;$('inside').hidden=!chan;$('leave').hidden=!chan;draw();}
+function nick(){const v=$('nick').value.trim();if(!v){alert('اكتب اسمك الأول');return false;}db.nick=v.slice(0,16);save();return true;}
+function newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>a[n%a.length]).join('');}
+$('create').onclick=()=>{if(!nick())return;const c=newCode();rooms()[c]={own:true,design:Object.assign(baseDesign(),{name:$('name').value.trim()||'فصل '+db.nick})};join(c);};
+$('join').onclick=()=>{const c=$('join-code').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){alert('الكود 6 حروف أو أرقام');return;}if(nick())join(c);};
+$('leave').onclick=()=>leave(true);
+function sit(seat){if(!joined)return;if(seat!=null){if(people().some(p=>p.s===seat&&p.id!==userId)){alert('المكان ده مشغول');return;}db.seat=seat;}
+ else if(!seated){const busy=new Set(people().map(p=>p.s));let i=0;while(i<11&&busy.has(i))i++;db.seat=i;}
+ seated=true;save();publish();draw();}
+$('sit').onclick=()=>{if(forestStarted){cancelForestSession();}else if(!seated){sit();return;}else{
+ document.getElementById('forest-subject').value=$('subject').value;document.getElementById('forest-duration').value=$('mins').value;startForestSession();}
+ publish();draw();};
+$('view').onclick=e=>{if(editing){tapEdit(e);return;}const g=e.target.closest('[data-seat]');if(g)sit(Number(g.dataset.seat));};
+$('invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+code;try{if(navigator.share)await navigator.share({title:'تعالى ذاكر معايا',text:'كود الغرفة: '+code,url});else{await navigator.clipboard.writeText(url);alert('اتنسخ رابط الدعوة');}}catch(e){}};
+function avatarBox(){$('avatar').innerHTML=avEditor(av());}
+$('shirt').onclick=()=>{if($('avatar').innerHTML){$('avatar').innerHTML='';}else{avOpen=true;avatarBox();}};
+$('avatar').addEventListener('click',()=>setTimeout(()=>{if($('avatar').innerHTML){avatarBox();publish();draw();}},0));
+$('avatar').addEventListener('change',()=>setTimeout(()=>{avatarBox();publish();draw();},0));
+$('zin').onclick=()=>{zoom=Math.min(3,zoom+.4);draw();};$('zout').onclick=()=>{zoom=Math.max(1,zoom-.4);draw();};
+$('full').onclick=()=>{const v=$('view');if(v.requestFullscreen)v.requestFullscreen();};
+function send(){const t=$('msg').value.trim();if(!t||!joined)return;chan.send({type:'broadcast',event:'chat',payload:{name:db.nick,text:t}});$('msg').value='';}
+$('send').onclick=send;$('msg').onkeydown=e=>{if(e.key==='Enter')send();};
+
+/* ---------- تحديث كل ثانية ---------- */
+const invite=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
+setInterval(()=>{
+ if(!currentUser||!cloudReady){if(chan)leave(false);userId=null;return;}
+ if(userId!==currentUser.id){userId=currentUser.id;$('nick').value=db.nick||'';
+  if(db.myRoom){rooms()[db.myRoom.code]={own:true,design:Object.assign(baseDesign(),{name:db.myRoom.name})};delete db.myRoom;save();}
+  $('subject').innerHTML=document.getElementById('forest-subject').innerHTML;
+  const c=/^[A-Z0-9]{6}$/.test(invite)?invite:db.lastRoom;if(c){$('join-code').value=c;if(db.nick)join(c);}draw();}
+ publish();if(sec.style.display!=='none')draw();
+},1000);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTimeout(draw,0)));
+if(invite){const t=[...document.querySelectorAll('.tab')].find(b=>b.textContent.includes('غرفتي'));if(t)t.click();}
+draw();
+})();
+</script>
 </body></html>
